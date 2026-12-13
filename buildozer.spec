@@ -11,6 +11,7 @@ fullscreen = 1
 requirements = python3,kivy,pyjnius,android,urllib3,certifi
 android.permissions = INTERNET,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE
 android.api = 33
+android.sdk_build_tools_version = 33.0.2
 android.minapi = 21
 android.ndk_api = 21
 android.accept_sdk_license = True
