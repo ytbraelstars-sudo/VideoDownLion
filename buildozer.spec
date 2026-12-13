@@ -15,6 +15,7 @@ android.minapi = 21
 android.ndk_api = 21
 android.accept_sdk_license = True
 android.archs = arm64-v8a
+android.build_tools_version = 33.0.2
 entrypoint = main.py
 
 [buildozer]
