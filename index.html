@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>VideoDownLion</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body {
+            background: radial-gradient(circle at top, #161823, #090a0f);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        .container {
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            margin-top: 24px;
+        }
+        .logo-container {
+            margin-bottom: 22px;
+            display: inline-block;
+        }
+        .logo-img {
+            width: 110px;
+            height: 110px;
+            border-radius: 25px;
+            box-shadow: 0 0 25px rgba(0, 242, 254, 0.4), 0 0 40px rgba(254, 44, 85, 0.25);
+            border: 2px solid #fe2c55;
+            object-fit: cover;
+        }
+        h1 {
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            background: linear-gradient(45deg, #00f2fe, #fe2c55);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        p.subtitle {
+            font-size: 13px;
+            color: #a0a5b5;
+            margin-bottom: 28px;
+        }
+        .input-group {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+            transition: border-color 0.25s, box-shadow 0.25s;
+        }
+        .input-group:focus-within {
+            border-color: #00f2fe;
+            box-shadow: 0 0 12px rgba(0, 242, 254, 0.3);
+        }
+        .input-group input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #fff;
+            font-size: 15px;
+            padding: 10px 6px;
+        }
+        .input-group input::placeholder { color: #666a75; }
+        .paste-btn {
+            background: rgba(0, 242, 254, 0.15);
+            border: 1px solid #00f2fe;
+            color: #00f2fe;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .paste-btn:active { transform: scale(0.96); }
+        .download-btn {
+            width: 100%;
+            background: linear-gradient(45deg, #fe2c55, #ff007f);
+            border: none;
+            color: #fff;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 16px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(254, 44, 85, 0.4);
+        }
+        .download-btn:active { transform: scale(0.98); }
+        .download-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .status-box {
+            margin-top: 22px;
+            padding: 15px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: none;
+            text-align: left;
+        }
+        .status-text {
+            font-size: 13px;
+            color: #e0e5f0;
+            margin-bottom: 10px;
+            word-break: break-word;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00f2fe, #fe2c55);
+            border-radius: 10px;
+            transition: width 0.25s;
+        }
+        .footer {
+            font-size: 11px;
+            color: #555b66;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo-container">
+            <img src="logo.png" alt="VideoDownLion Logo" class="logo-img">
+        </div>
+        <h1>VideoDownLion</h1>
+        <p class="subtitle">Filigransız Orijinal TikTok Video İndirici</p>
+
+        <div class="input-group">
+            <input type="text" id="tiktokUrl" placeholder="TikTok video linkini yapıştırın...">
+            <button class="paste-btn" type="button" onclick="pasteFromClipboard()">Yapıştır</button>
+        </div>
+
+        <button class="download-btn" type="button" id="dlBtn" onclick="startDownload()">
+            Videoyu İndir
+        </button>
+
+        <div class="status-box" id="statusBox">
+            <div class="status-text" id="statusText">Hazırlanıyor...</div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">VideoDownLion v1.0</div>
+
+    <script>
+        async function pasteFromClipboard() {
+            if (window.pywebview && window.pywebview.api && window.pywebview.api.get_clipboard) {
+                const text = await window.pywebview.api.get_clipboard();
+                if (text) {
+                    document.getElementById("tiktokUrl").value = text;
+                    return;
+                }
+            }
+            if (window.kivyBridge) {
+                window.kivyBridge.postMessage(JSON.stringify({ action: "get_clipboard" }));
+                return;
+            }
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) document.getElementById("tiktokUrl").value = text;
+            } catch (e) {
+                updateStatus("Pano okunamadı, Ctrl+V veya uzun basarak yapıştırın.", 0);
+                document.getElementById("statusBox").style.display = "block";
+            }
+        }
+
+        function startDownload() {
+            const url = document.getElementById("tiktokUrl").value.trim();
+            if (!url) {
+                alert("Lütfen geçerli bir TikTok linki girin!");
+                return;
+            }
+
+            const btn = document.getElementById("dlBtn");
+            const statusBox = document.getElementById("statusBox");
+            const statusText = document.getElementById("statusText");
+            const progressFill = document.getElementById("progressFill");
+
+            btn.disabled = true;
+            statusBox.style.display = "block";
+            statusText.innerText = "Video bilgileri alınıyor...";
+            progressFill.style.width = "15%";
+
+            if (window.pywebview && window.pywebview.api) {
+                window.pywebview.api.download_video(url);
+            } else if (window.kivyBridge) {
+                window.kivyBridge.postMessage(JSON.stringify({ action: "download", url: url }));
+            } else {
+                statusText.innerText = "Python köprüsü bulunamadı.";
+                btn.disabled = false;
+            }
+        }
+
+        function setInputValue(val) {
+            if (val) document.getElementById("tiktokUrl").value = val;
+        }
+
+        function updateStatus(text, percent) {
+            document.getElementById("statusBox").style.display = "block";
+            document.getElementById("statusText").innerText = text;
+            document.getElementById("progressFill").style.width = percent + "%";
+        }
+
+        function downloadFinished(success, message) {
+            document.getElementById("dlBtn").disabled = false;
+            updateStatus(message, success ? 100 : 0);
+            if (success) {
+                document.getElementById("tiktokUrl").value = "";
+            }
+        }
+    </script>
+</body>
+</html>
